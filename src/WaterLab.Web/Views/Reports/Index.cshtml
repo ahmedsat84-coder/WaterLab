@@ -1,0 +1,89 @@
+﻿@model WaterLab.Web.Models.ReportsViewModel
+@{
+    ViewData["Title"] = "Quality & Results Report";
+    ViewData["ActiveNav"] = "Reports";
+    Layout = "~/Views/Shared/_FigmaLayout.cshtml";
+}
+
+<style>
+    @@media print {
+        .wl-sidebar, .wl-topbar, .no-print { display: none !important; }
+        .wl-main { margin: 0 !important; width: 100% !important; }
+        .wl-card { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+</style>
+
+<section class="wl-card" style="max-width: 1080px;">
+    <div class="no-print" style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px;">
+        <form method="get" asp-action="Index" style="display:flex; gap:10px; align-items:center;">
+            <label style="font-weight:600;">Select Sample:</label>
+            <select name="sampleId" class="wl-input" onchange="this.form.submit()">
+                @foreach (var s in Model.Samples)
+                {
+                    <option value="@s.Id" selected="@(s.Id == Model.SelectedSampleId)">@s.Label</option>
+                }
+            </select>
+        </form>
+
+        <div style="display:flex; gap:10px;">
+            <a asp-controller="LabTests" asp-action="Index" asp-route-sampleId="@Model.SelectedSampleId" class="wl-btn-secondary">Edit in Lab Tests</a>
+            <button type="button" class="wl-btn-primary" onclick="window.print();">Print Certificate</button>
+        </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #16447a; padding-bottom:14px; margin-bottom:18px;">
+        <div>
+            <h2 style="margin:0; color:#16447a;">Quality &amp; Results Report</h2>
+            <div style="color:#64748b; font-size:0.9rem; margin-top:4px;">
+                Sample: <strong>@Model.SampleCode</strong> | Status: <strong>@Model.Status</strong> | Progress: <strong>@Model.CompletedCount / @Model.TotalParametersCount</strong>
+            </div>
+        </div>
+        <div style="text-align:right; font-size:0.9rem; color:#334155;">
+            <div><strong>Date (UTC):</strong> @Model.CollectionTimeUtc.ToString("yyyy-MM-dd")</div>
+        </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap:10px; background:#f8fafc; border:1px solid var(--wl-border); border-radius:8px; padding:12px; margin-bottom:20px; font-size:0.92rem;">
+        <div><strong>Source:</strong> @Model.SourceName</div>
+        <div><strong>Analyst:</strong> @Model.AnalystName</div>
+    </div>
+
+    <div class="wl-table-wrap">
+        <table class="wl-table">
+            <thead>
+                <tr>
+                    <th>Parameter</th>
+                    <th>Category</th>
+                    <th>Observed Result</th>
+                    <th>Limits Criteria</th>
+                    <th>Verdict</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var row in Model.Rows)
+            {
+                <tr>
+                    <td><strong>@row.ParameterName</strong></td>
+                    <td>@row.Category</td>
+                    <td>@row.ObservedValueText</td>
+                    <td style="color:#64748b;">@row.LimitsText</td>
+                    <td>
+                        @if (row.IsMissing)
+                        {
+                            <span style="color:#d97706; font-weight:600;">@row.Verdict</span>
+                        }
+                        else if (row.IsPassed)
+                        {
+                            <span style="color:#16a34a; font-weight:700;">@row.Verdict</span>
+                        }
+                        else
+                        {
+                            <span style="color:#dc2626; font-weight:700;">@row.Verdict</span>
+                        }
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,251 @@
+﻿@model IEnumerable<WaterLab.Domain.Entities.TestParameter>
+@{
+    ViewData["Title"] = "Parameters and Limits";
+    ViewData["ActiveNav"] = "Parameters";
+    Layout = "~/Views/Shared/_FigmaLayout.cshtml";
+
+    var activeTab = (ViewBag.ActiveTab as string) ?? "parameters";
+    var sources = (ViewBag.Sources as IEnumerable<WaterLab.Domain.Entities.SampleSource>) ?? Enumerable.Empty<WaterLab.Domain.Entities.SampleSource>();
+}
+
+<section class="wl-card" style="max-width: 1120px;">
+    @if (TempData["Success"] is string okMsg)
+    {
+        <div class="wl-alert-success" style="margin-bottom:14px;">@okMsg</div>
+    }
+    @if (TempData["Error"] is string errMsg)
+    {
+        <div class="wl-alert-error" style="margin-bottom:14px;">@errMsg</div>
+    }
+
+    <div style="display:flex; gap:24px; border-bottom:1px solid var(--wl-border); margin-bottom:20px;">
+        <a asp-action="Index"
+           asp-route-tab="parameters"
+           style="padding:10px 4px; text-decoration:none; font-weight:600; color:@(activeTab == "parameters" ? "#0284c7" : "#64748b"); border-bottom:2px solid @(activeTab == "parameters" ? "#0284c7" : "transparent");">
+            Parameters and Limits
+        </a>
+        <a asp-action="Index"
+           asp-route-tab="sources"
+           style="padding:10px 4px; text-decoration:none; font-weight:600; color:@(activeTab == "sources" ? "#0284c7" : "#64748b"); border-bottom:2px solid @(activeTab == "sources" ? "#0284c7" : "transparent");">
+            Sample Sources
+        </a>
+    </div>
+
+    @if (activeTab == "parameters")
+    {
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h2 style="margin:0; font-size:1.1rem; color:#0f172a;">Test Parameters</h2>
+            <button type="button" class="wl-btn-primary" onclick="openAddParamModal()">+ Add Parameter</button>
+        </div>
+
+        <div class="wl-table-wrap">
+            <table class="wl-table">
+                <thead>
+                    <tr>
+                        <th>Parameter</th>
+                        <th>Unit</th>
+                        <th>Minimum</th>
+                        <th>Maximum</th>
+                        <th>Mandatory</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Model)
+                    {
+                        <tr>
+                            <td><strong>@p.Name</strong></td>
+                            <td>@p.Unit</td>
+                            <td>@p.MinLimit.ToString("0.00")</td>
+                            <td>@p.MaxLimit.ToString("0.00")</td>
+                            <td>@(p.IsMandatory ? "Yes" : "No")</td>
+                            <td>
+                                <div style="display:flex; gap:14px; align-items:center;">
+                                    <button type="button"
+                                            style="color:#16447a; font-weight:600; background:none; border:0; padding:0; cursor:pointer;"
+                                            onclick="openEditParamModal(this)"
+                                            data-id="@p.Id"
+                                            data-name="@p.Name"
+                                            data-unit="@p.Unit"
+                                            data-min="@p.MinLimit.ToString("0.00")"
+                                            data-max="@p.MaxLimit.ToString("0.00")"
+                                            data-mandatory="@p.IsMandatory.ToString().ToLowerInvariant()">
+                                        Edit
+                                    </button>
+
+                                    <form asp-action="Delete" method="post" style="display:inline; margin:0;" onsubmit="return confirm('Remove parameter @p.Name?');">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@p.Id" />
+                                        <button type="submit" style="color:#dc2626; font-weight:600; background:none; border:0; padding:0; cursor:pointer;">
+                                            Remove
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+            <h2 style="margin:0; font-size:1.1rem; color:#0f172a;">Sample Sources</h2>
+        </div>
+
+        <div class="wl-table-wrap">
+            <table class="wl-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Location</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in sources)
+                    {
+                        var display = !string.IsNullOrWhiteSpace(s.NameAr) && (string.IsNullOrWhiteSpace(s.Name) || s.Name == "Custom Source")
+                            ? s.NameAr
+                            : s.Name;
+                        <tr>
+                            <td>#@s.Id</td>
+                            <td><strong>@display</strong></td>
+                            <td>@s.Type</td>
+                            <td>@s.Location</td>
+                            <td>
+                                <form asp-action="DeleteSource" method="post" style="display:inline; margin:0;" onsubmit="return confirm('Remove source @display?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@s.Id" />
+                                    <button type="submit" style="color:#dc2626; font-weight:600; background:none; border:0; padding:0; cursor:pointer;">
+                                        Remove
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+<!-- Add Parameter Modal -->
+<div id="addParamModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); z-index:9999; align-items:center; justify-content:center;">
+    <div class="wl-card" style="width:100%; max-width:480px; margin:0;">
+        <h3 style="margin:0 0 14px; color:#16447a;">Add Parameter</h3>
+
+        <form asp-action="Create" method="post">
+            @Html.AntiForgeryToken()
+
+            <div style="margin-bottom:10px;">
+                <label style="display:block; font-weight:600; margin-bottom:4px;">Parameter</label>
+                <input type="text" name="name" class="wl-input" style="width:100%;" required />
+            </div>
+
+            <div style="margin-bottom:10px;">
+                <label style="display:block; font-weight:600; margin-bottom:4px;">Unit</label>
+                <input type="text" name="unit" class="wl-input" style="width:100%;" required />
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:4px;">Minimum</label>
+                    <input type="number" step="0.01" name="minLimit" value="0.00" class="wl-input" style="width:100%;"
+                           onblur="if (this.value !== '') this.value = Number(this.value).toFixed(2);" required />
+                </div>
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:4px;">Maximum</label>
+                    <input type="number" step="0.01" name="maxLimit" value="0.00" class="wl-input" style="width:100%;"
+                           onblur="if (this.value !== '') this.value = Number(this.value).toFixed(2);" required />
+                </div>
+            </div>
+
+            <div style="margin-bottom:16px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" name="isMandatory" value="true" checked />
+                    <span>Mandatory</span>
+                </label>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="wl-btn-secondary" onclick="closeAddParamModal()">Cancel</button>
+                <button type="submit" class="wl-btn-primary">Add Parameter</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Edit Parameter Modal -->
+<div id="editParamModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.45); z-index:9999; align-items:center; justify-content:center;">
+    <div class="wl-card" style="width:100%; max-width:480px; margin:0;">
+        <h3 style="margin:0 0 14px; color:#16447a;">Edit Parameter</h3>
+
+        <form asp-action="Edit" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" id="editParamId" name="id" />
+
+            <div style="margin-bottom:10px;">
+                <label style="display:block; font-weight:600; margin-bottom:4px;">Parameter</label>
+                <input type="text" id="editParamName" name="name" class="wl-input" style="width:100%;" required />
+            </div>
+
+            <div style="margin-bottom:10px;">
+                <label style="display:block; font-weight:600; margin-bottom:4px;">Unit</label>
+                <input type="text" id="editParamUnit" name="unit" class="wl-input" style="width:100%;" required />
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px;">
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:4px;">Minimum</label>
+                    <input type="number" step="0.01" id="editParamMin" name="minLimit" class="wl-input" style="width:100%;"
+                           onblur="if (this.value !== '') this.value = Number(this.value).toFixed(2);" required />
+                </div>
+                <div>
+                    <label style="display:block; font-weight:600; margin-bottom:4px;">Maximum</label>
+                    <input type="number" step="0.01" id="editParamMax" name="maxLimit" class="wl-input" style="width:100%;"
+                           onblur="if (this.value !== '') this.value = Number(this.value).toFixed(2);" required />
+                </div>
+            </div>
+
+            <div style="margin-bottom:16px;">
+                <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+                    <input type="checkbox" id="editParamMandatory" name="isMandatory" value="true" />
+                    <span>Mandatory</span>
+                </label>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="wl-btn-secondary" onclick="closeEditParamModal()">Cancel</button>
+                <button type="submit" class="wl-btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openAddParamModal() {
+        document.getElementById("addParamModal").style.display = "flex";
+    }
+
+    function closeAddParamModal() {
+        document.getElementById("addParamModal").style.display = "none";
+    }
+
+    function openEditParamModal(btn) {
+        document.getElementById("editParamId").value = btn.dataset.id;
+        document.getElementById("editParamName").value = btn.dataset.name;
+        document.getElementById("editParamUnit").value = btn.dataset.unit;
+        document.getElementById("editParamMin").value = btn.dataset.min;
+        document.getElementById("editParamMax").value = btn.dataset.max;
+        document.getElementById("editParamMandatory").checked = btn.dataset.mandatory === "true";
+        document.getElementById("editParamModal").style.display = "flex";
+    }
+
+    function closeEditParamModal() {
+        document.getElementById("editParamModal").style.display = "none";
+    }
+</script>

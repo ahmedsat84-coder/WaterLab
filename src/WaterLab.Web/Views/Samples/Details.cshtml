@@ -1,0 +1,87 @@
+﻿@model WaterLab.Web.Models.SampleDetailsViewModel
+@{
+    ViewData["Title"] = "Sample Details and Approval";
+    ViewData["ActiveNav"] = "Samples";
+    Layout = "~/Views/Shared/_FigmaLayout.cshtml";
+
+    var statusClass = $"status-{Model.Status.ToLowerInvariant()}";
+    var hasMissing = Model.Parameters.Any(p => string.Equals(p.Result, "Missing", StringComparison.OrdinalIgnoreCase));
+    var hasFail = Model.Parameters.Any(p => string.Equals(p.Result, "Fail", StringComparison.OrdinalIgnoreCase));
+}
+
+<section class="wl-card">
+    <div style="display:grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap:16px; margin-bottom:20px;">
+        <div>
+            <div style="color:#64748b; font-size:0.85rem;">Sample ID</div>
+            <div style="font-weight:700; font-size:1.1rem; margin-top:4px;">@Model.SampleId</div>
+        </div>
+        <div>
+            <div style="color:#64748b; font-size:0.85rem;">Location / Tank</div>
+            <div style="font-weight:700; font-size:1.1rem; margin-top:4px;">@Model.Location</div>
+        </div>
+        <div>
+            <div style="color:#64748b; font-size:0.85rem;">Collection Date</div>
+            <div style="font-weight:700; font-size:1.1rem; margin-top:4px;">@Model.CollectionDate</div>
+        </div>
+        <div>
+            <div style="color:#64748b; font-size:0.85rem;">Analyst</div>
+            <div style="font-weight:700; font-size:1.1rem; margin-top:4px;">@Model.AnalystName</div>
+        </div>
+        <div>
+            <div style="color:#64748b; font-size:0.85rem;">Status</div>
+            <div style="margin-top:4px;">
+                <span class="@statusClass" style="background:#fef9c3; padding:4px 10px; border-radius:999px;">@Model.Status</span>
+            </div>
+        </div>
+    </div>
+
+    @if (hasMissing || hasFail)
+    {
+        <div class="wl-alert-danger">
+            @if (hasMissing)
+            {
+                <div><strong>Approval blocked:</strong> mandatory parameter missing.</div>
+            }
+            @if (hasFail)
+            {
+                <div><strong>Out-of-range result found:</strong> the sample will be marked Non-Compliant.</div>
+            }
+        </div>
+    }
+
+    <div class="wl-table-wrap">
+        <table class="wl-table">
+            <thead>
+                <tr>
+                    <th>Parameter</th>
+                    <th>Measured Value</th>
+                    <th>Acceptable Range</th>
+                    <th>Result</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in Model.Parameters)
+            {
+                var rowClass = $"status-{item.Result.ToLowerInvariant()}";
+                <tr>
+                    <td>@item.ParameterName</td>
+                    <td>@item.MeasuredValue</td>
+                    <td>@item.AcceptableRange</td>
+                    <td class="@rowClass">@item.Result</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:12px; margin-top:24px;">
+        <a asp-action="Index" class="wl-btn-secondary">Back to Samples</a>
+
+        <form asp-action="Approve" method="post" class="wl-inline-form">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="sampleId" value="@Model.SampleId" />
+            <input type="number" name="managerId" value="30" min="1" class="wl-mini-input" />
+            <button type="submit" class="wl-btn-primary" style="background:#94a3b8;">Approve Sample</button>
+        </form>
+    </div>
+</section>

@@ -1,0 +1,116 @@
+﻿@model IReadOnlyList<WaterLab.Web.Models.StaffAccountRow>
+@{
+    ViewData["Title"] = "User Management";
+    ViewData["ActiveNav"] = "Users";
+    Layout = "~/Views/Shared/_FigmaLayout.cshtml";
+}
+
+@if (TempData["StatusMessage"] is string statusMsg && !string.IsNullOrWhiteSpace(statusMsg))
+{
+    <div class="wl-alert-success" style="margin-bottom:16px;">@statusMsg</div>
+}
+
+<section class="wl-card">
+    <div class="wl-toolbar">
+        <h2 style="margin:0; font-size:1.15rem; color:#16447a;">Staff Accounts</h2>
+        <button type="button" class="wl-btn-primary" onclick="const box = document.getElementById('newUserBox'); box.style.display = box.style.display === 'none' ? 'block' : 'none';">+ New User</button>
+    </div>
+
+    <!-- Create New User Panel -->
+    <div id="newUserBox" style="display:none; margin-bottom:20px; padding:16px; border:1px solid var(--wl-border); border-radius:10px; background:#f8fafc;">
+        <form asp-action="Create" method="post" class="wl-search-form" style="flex-wrap:wrap; gap:10px;">
+            @Html.AntiForgeryToken()
+            <input type="text" name="fullName" placeholder="Full Name" required class="wl-input" />
+            <input type="text" name="username" placeholder="Username" required class="wl-input" />
+            <input type="password" name="password" placeholder="Password (default: WaterLab@123)" class="wl-input" />
+            <select name="role" class="wl-input">
+                <option value="LabManager">LabManager</option>
+                <option value="LabAnalyst" selected>LabAnalyst</option>
+                <option value="Receptionist">Receptionist</option>
+                <option value="FieldEngineer">FieldEngineer</option>
+            </select>
+            <button type="submit" class="wl-btn-primary">Save User</button>
+        </form>
+    </div>
+
+    <div class="wl-table-wrap">
+        <table class="wl-table">
+            <thead>
+                <tr>
+                    <th>Full Name</th>
+                    <th>Username</th>
+                    <th>Role</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var u in Model)
+            {
+                var statusClass = $"status-{u.Status.ToLowerInvariant()}";
+                var isPrimaryManager = string.Equals(u.Username, "ahmed.m", StringComparison.OrdinalIgnoreCase);
+                <tr>
+                    <td>@u.FullName</td>
+                    <td>@u.Username</td>
+                    <td>@u.Role</td>
+                    <td class="@statusClass">@u.Status</td>
+                    <td>
+                        <div style="display:flex; align-items:center; gap:12px;">
+                            @if (!isPrimaryManager)
+                            {
+                                <button type="button"
+                                        style="background:none; border:none; color:#16447a; font-weight:600; cursor:pointer; padding:0;"
+                                        onclick="const row = document.getElementById('editRow-@u.Id'); row.style.display = row.style.display === 'none' ? 'table-row' : 'none';">
+                                    Edit / Reset
+                                </button>
+
+                                <form asp-action="ToggleStatus" method="post" class="wl-inline-form">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@u.Id" />
+                                    <button type="submit" style="background:none; border:none; color:#0b78d0; font-weight:600; cursor:pointer; padding:0;">
+                                        @(string.Equals(u.Status, "Active", StringComparison.OrdinalIgnoreCase) ? "Deactivate" : "Activate")
+                                    </button>
+                                </form>
+
+                                <form asp-action="Delete" method="post" class="wl-inline-form" onsubmit="return confirm('Delete account for @u.FullName?');">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="id" value="@u.Id" />
+                                    <button type="submit" style="background:none; border:none; color:#dc2626; font-weight:600; cursor:pointer; padding:0;">Delete</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <span style="color:#64748b; font-size:0.85rem;">Protected</span>
+                            }
+                        </div>
+                    </td>
+                </tr>
+
+                @if (!isPrimaryManager)
+                {
+                    <!-- Inline Edit / Reset Password Row -->
+                    <tr id="editRow-@u.Id" style="display:none; background:#f8fafc;">
+                        <td colspan="5" style="padding:12px 16px;">
+                            <form asp-action="Update" method="post" style="display:flex; flex-wrap:wrap; align-items:center; gap:10px;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@u.Id" />
+                                <input type="text" name="fullName" value="@u.FullName" placeholder="Full Name" required class="wl-input" />
+                                <select name="role" class="wl-input">
+                                    <option value="LabManager" selected="@(u.Role == "LabManager")">LabManager</option>
+                                    <option value="LabAnalyst" selected="@(u.Role == "LabAnalyst")">LabAnalyst</option>
+                                    <option value="Receptionist" selected="@(u.Role == "Receptionist")">Receptionist</option>
+                                    <option value="FieldEngineer" selected="@(u.Role == "FieldEngineer")">FieldEngineer</option>
+                                </select>
+                                <input type="password" name="newPassword" placeholder="New Password (leave blank to keep)" class="wl-input" />
+                                <button type="submit" class="wl-btn-primary" style="padding:6px 14px; font-size:0.88rem;">Update Account</button>
+                                <button type="button" class="wl-btn-secondary" style="padding:6px 12px; font-size:0.88rem;"
+                                        onclick="document.getElementById('editRow-@u.Id').style.display='none';">Cancel</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

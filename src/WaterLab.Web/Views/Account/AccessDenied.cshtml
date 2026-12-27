@@ -1,0 +1,12 @@
+﻿@{
+    ViewData["Title"] = "Access Denied";
+    ViewData["ActiveNav"] = "Dashboard";
+    Layout = "~/Views/Shared/_FigmaLayout.cshtml";
+}
+
+<section class="wl-card" style="max-width:620px;">
+    <div class="wl-alert-danger">
+        <strong>Access Denied (403):</strong> Your current role does not have permission to access this module.
+    </div>
+    <a asp-controller="Home" asp-action="Index" class="wl-btn-primary">Back to Dashboard</a>
+</section>

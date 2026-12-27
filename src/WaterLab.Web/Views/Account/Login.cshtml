@@ -1,0 +1,44 @@
+﻿@{
+    Layout = null;
+    var errorMessage = ViewData["ErrorMessage"] as string;
+    var returnUrl = ViewData["ReturnUrl"] as string;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WaterLab System - Login</title>
+    <link rel="stylesheet" href="~/css/waterlab-figma.css" asp-append-version="true" />
+</head>
+<body>
+<div class="wl-login-page">
+    <div class="wl-login-card">
+        <h1 class="wl-login-title">WaterLab System</h1>
+        <p class="wl-login-subtitle">Water Quality Laboratory Management</p>
+
+        @if (!string.IsNullOrWhiteSpace(errorMessage))
+        {
+            <div class="wl-alert-danger">@errorMessage</div>
+        }
+
+        <form asp-action="Login" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+            <div style="margin-bottom:16px;">
+                <label for="username" style="display:block; margin-bottom:6px; color:#334155; font-size:0.9rem;">Username</label>
+                <input id="username" name="username" type="text" required class="wl-input" style="width:100%;" />
+            </div>
+
+            <div style="margin-bottom:20px;">
+                <label for="password" style="display:block; margin-bottom:6px; color:#334155; font-size:0.9rem;">Password</label>
+                <input id="password" name="password" type="password" required class="wl-input" style="width:100%;" />
+            </div>
+
+            <button type="submit" class="wl-login-btn">Login</button>
+        </form>
+    </div>
+</div>
+</body>
+</html>

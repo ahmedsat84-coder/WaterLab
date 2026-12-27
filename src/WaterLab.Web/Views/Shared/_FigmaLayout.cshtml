@@ -1,0 +1,71 @@
+﻿@using System.Security.Claims
+@{
+    var title = ViewData["Title"] as string ?? "WaterLab";
+    var activeNav = ViewData["ActiveNav"] as string ?? "Samples";
+    var roleLabel = User.Identity?.IsAuthenticated == true
+        ? $"{User.FindFirstValue(ClaimTypes.Role)} / {User.Identity.Name}"
+        : (ViewData["RoleLabel"] as string ?? "Lab Supervisor / Ahmed");
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WaterLab - @title</title>
+    <link rel="stylesheet" href="~/css/waterlab-figma.css" asp-append-version="true" />
+</head>
+<body>
+<div id="wlBackdrop" class="wl-backdrop" onclick="toggleSidebar(false)"></div>
+
+<div class="wl-shell">
+    <aside id="wlSidebar" class="wl-sidebar">
+        <div class="wl-brand">WaterLab</div>
+        <nav>
+            <a class="wl-nav-link @(activeNav == "Dashboard" ? "active" : "")" asp-controller="Home" asp-action="Index">Dashboard</a>
+            <a class="wl-nav-link @(activeNav == "Samples" ? "active" : "")" asp-controller="Samples" asp-action="Index">Samples</a>
+            <a class="wl-nav-link @(activeNav == "LabTests" ? "active" : "")" asp-controller="LabTests" asp-action="Index">Lab Tests</a>
+            <a class="wl-nav-link @(activeNav == "Reports" ? "active" : "")" asp-controller="Reports" asp-action="Index">Reports</a>
+            @if (User.IsInRole("LabManager"))
+            {
+                <a class="wl-nav-link @(activeNav == "Users" ? "active" : "")" asp-controller="Users" asp-action="Index">Users</a>
+                <a class="wl-nav-link @(activeNav == "Parameters" ? "active" : "")" asp-controller="Parameters" asp-action="Index">Parameters</a>
+            }
+        </nav>
+    </aside>
+
+    <div class="wl-main">
+        <header class="wl-topbar">
+            <div class="wl-topbar-left">
+                <button type="button" class="wl-menu-btn" aria-label="Toggle navigation" onclick="toggleSidebar()">☰</button>
+                <h1 class="wl-topbar-title">@title</h1>
+            </div>
+            <div style="display:flex; align-items:center; gap:12px;">
+                <span class="wl-user-badge">@roleLabel</span>
+                @if (User.Identity?.IsAuthenticated == true)
+                {
+                    <form asp-controller="Account" asp-action="Logout" method="post" class="wl-inline-form">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="wl-btn-secondary" style="padding:6px 12px; font-size:0.85rem;">Logout</button>
+                    </form>
+                }
+            </div>
+        </header>
+
+        <main class="wl-content">
+            @RenderBody()
+        </main>
+    </div>
+</div>
+
+<script>
+    function toggleSidebar(forceState) {
+        const sidebar = document.getElementById('wlSidebar');
+        const backdrop = document.getElementById('wlBackdrop');
+        const isOpen = typeof forceState === 'boolean' ? forceState : !sidebar.classList.contains('open');
+        sidebar.classList.toggle('open', isOpen);
+        backdrop.classList.toggle('open', isOpen);
+    }
+</script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

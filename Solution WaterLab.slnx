@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/WaterLab.application/WaterLab.application.csproj" />
+    <Project Path="src/WaterLab.Domain/WaterLab.Domain.csproj" />
+    <Project Path="src/WaterLab.Infrastructure/WaterLab.Infrastructure.csproj" />
+    <Project Path="src/WaterLab.Web/WaterLab.Web.csproj" />
+  </Folder>
+  <Folder Name="/test/">
+    <Project Path="test/WaterLab.test/WaterLab.test.csproj" />
+  </Folder>
+</Solution>

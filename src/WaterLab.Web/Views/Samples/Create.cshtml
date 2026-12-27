@@ -1,0 +1,101 @@
+﻿@model WaterLab.Web.Models.SampleCreateViewModel
+@{
+    ViewData["Title"] = "Register New Sample";
+    ViewData["ActiveNav"] = "Samples";
+    Layout = "~/Views/Shared/_FigmaLayout.cshtml";
+}
+
+<section class="wl-card" style="max-width: 1120px;">
+    <h2 style="margin:0 0 18px; color:#0f172a;">Sample Registration &amp; Test Selection</h2>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="wl-alert-error" style="margin-bottom:14px;">
+            @foreach (var err in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+            {
+                <div>@err.ErrorMessage</div>
+            }
+        </div>
+    }
+
+    <form asp-action="Create" method="post">
+        @Html.AntiForgeryToken()
+
+        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:24px; align-items:start;">
+            <div>
+                <div style="margin-bottom:14px;">
+                    <label asp-for="CustomSourceName" style="display:block; font-weight:600; margin-bottom:6px;">
+                        Sample Source <span style="color:#dc2626;">*</span>
+                    </label>
+                    <input asp-for="CustomSourceName"
+                           class="wl-input"
+                           style="width:100%;"
+                           placeholder="e.g. خزان 90"
+                           required />
+                    <span asp-validation-for="CustomSourceName" style="color:#dc2626; font-size:0.85rem;"></span>
+                </div>
+
+                <div style="margin-bottom:14px;">
+                    <label asp-for="ReceivedById" style="display:block; font-weight:600; margin-bottom:6px;">
+                        Received By <span style="color:#dc2626;">*</span>
+                    </label>
+                    <select asp-for="ReceivedById" class="wl-input" style="width:100%;" required>
+                        <option value="">-- Select Lab User --</option>
+                        @foreach (var u in Model.LabUsers)
+                        {
+                            <option value="@u.Id">@u.DisplayLabel</option>
+                        }
+                    </select>
+                    <span asp-validation-for="ReceivedById" style="color:#dc2626; font-size:0.85rem;"></span>
+                </div>
+
+                <div style="margin-bottom:14px;">
+                    <label asp-for="CollectedBySelection" style="display:block; font-weight:600; margin-bottom:6px;">
+                        Collected By
+                    </label>
+                    <select asp-for="CollectedBySelection" class="wl-input" style="width:100%;">
+                        <option value="">-- Optional (Lab User or External) --</option>
+                        @foreach (var u in Model.LabUsers)
+                        {
+                            <option value="user:@u.Id">@u.DisplayLabel</option>
+                        }
+                        <option value="external">External Collector</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom:14px;">
+                    <label asp-for="CollectionTime" style="display:block; font-weight:600; margin-bottom:6px;">
+                        Collection Time (UTC)
+                    </label>
+                    <input asp-for="CollectionTime"
+                           type="datetime-local"
+                           class="wl-input"
+                           style="width:100%;" />
+                </div>
+            </div>
+
+            <div>
+                <h3 style="margin:0 0 10px; font-size:1rem; color:#0f172a;">Required Analysis Tests</h3>
+                <div style="border:1px solid var(--wl-border); border-radius:10px; padding:12px; display:flex; flex-direction:column; gap:10px;">
+                    @for (var i = 0; i < Model.Parameters.Count; i++)
+                    {
+                        var p = Model.Parameters[i];
+                        <label style="display:flex; justify-content:space-between; align-items:center; gap:10px; cursor:pointer;">
+                            <span style="display:flex; align-items:center; gap:8px;">
+                                <input type="checkbox" name="Parameters[@i].Selected" value="true" checked="@p.Selected" />
+                                <strong>@p.Name</strong>
+                                <input type="hidden" name="Parameters[@i].ParameterId" value="@p.ParameterId" />
+                            </span>
+                            <span style="color:#64748b; font-size:0.88rem;">@p.Category | @p.Unit</span>
+                        </label>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:22px;">
+            <a asp-action="Index" class="wl-btn-secondary" style="text-decoration:none;">Cancel</a>
+            <button type="submit" class="wl-btn-primary">Register &amp; Open Lab Tests</button>
+        </div>
+    </form>
+</section>

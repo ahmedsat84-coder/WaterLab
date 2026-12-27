@@ -1,0 +1,177 @@
+﻿@model WaterLab.Web.Models.LabTestsViewModel
+@{
+    ViewData["Title"] = "Sequential Testing & Results";
+    ViewData["ActiveNav"] = "LabTests";
+    Layout = "~/Views/Shared/_FigmaLayout.cshtml";
+
+    var groups = new[] { "All", "Physical", "Chemical", "Microbiological" };
+}
+
+<section class="wl-card" style="max-width: 1180px;">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+        <div>
+            <h2 style="margin:0; color:#0f172a;">Sequential Testing &amp; Results</h2>
+            <div style="color:#64748b; font-size:0.9rem; margin-top:4px;">
+                Sample: <strong>@Model.SampleCode</strong> | Source: <strong>@Model.SourceDisplay</strong> | Analyst: <strong>@Model.AnalystName</strong>
+            </div>
+        </div>
+        <a asp-controller="Reports" asp-action="Index" asp-route-sampleId="@Model.SelectedSampleId" class="wl-btn-secondary">
+            Open Report
+        </a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="wl-alert-success" style="margin-bottom:14px;">@Model.StatusMessage</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="wl-alert-error" style="margin-bottom:14px;">@Model.ErrorMessage</div>
+    }
+
+    <form method="get" asp-action="Index" style="display:flex; gap:10px; align-items:center; margin-bottom:16px; flex-wrap:wrap;">
+        <input type="hidden" name="group" value="@Model.ActiveGroup" />
+        <select name="sampleId" class="wl-input" style="min-width:340px;" onchange="this.form.submit()">
+            @foreach (var s in Model.Samples)
+            {
+                <option value="@s.Id" selected="@(s.Id == Model.SelectedSampleId)">@s.Label</option>
+            }
+        </select>
+    </form>
+
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px;">
+        @foreach (var grp in groups)
+        {
+            var isActive = string.Equals(Model.ActiveGroup, grp, StringComparison.OrdinalIgnoreCase);
+            <a asp-action="Index"
+               asp-route-sampleId="@Model.SelectedSampleId"
+               asp-route-group="@grp"
+               class="@(isActive ? "wl-btn-primary" : "wl-btn-secondary")"
+               style="text-decoration:none;">
+                @grp
+            </a>
+        }
+    </div>
+
+    <form asp-action="SaveSequence" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="SelectedSampleId" />
+        <input type="hidden" asp-for="ActiveGroup" />
+
+        <div class="wl-table-wrap">
+            <table class="wl-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Parameter</th>
+                        <th>Group</th>
+                        <th>Allowed Range</th>
+                        <th>Measured Value</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @for (var i = 0; i < Model.Rows.Count; i++)
+                {
+                    var row = Model.Rows[i];
+                    <tr>
+                        <td>@(i + 1)</td>
+                        <td>
+                            <strong>@row.ParameterName</strong>
+                            @if (row.IsMandatory)
+                            {
+                                <span style="color:#dc2626; font-weight:700;">*</span>
+                            }
+                            <input type="hidden" name="Rows[@i].ParameterId" value="@row.ParameterId" />
+                            <input type="hidden" name="Rows[@i].ParameterName" value="@row.ParameterName" />
+                            <input type="hidden" name="Rows[@i].Group" value="@row.Group" />
+                            <input type="hidden" name="Rows[@i].Unit" value="@row.Unit" />
+                            <input type="hidden" name="Rows[@i].MinLimit" value="@row.MinLimit" />
+                            <input type="hidden" name="Rows[@i].MaxLimit" value="@row.MaxLimit" />
+                            <input type="hidden" name="Rows[@i].IsMandatory" value="@row.IsMandatory.ToString().ToLowerInvariant()" />
+                        </td>
+                        <td>@row.Group</td>
+                        <td style="color:#64748b;">@row.MinLimit.ToString("0.00") - @row.MaxLimit.ToString("0.00") @row.Unit</td>
+                        <td>
+                            <input type="number"
+                                   step="0.01"
+                                   name="Rows[@i].MeasuredValue"
+                                   value="@(row.MeasuredValue.HasValue ? row.MeasuredValue.Value.ToString("0.00") : string.Empty)"
+                                   class="wl-input"
+                                   style="width:130px;"
+                                   onblur="if (this.value !== '') this.value = Number(this.value).toFixed(2);" />
+                        </td>
+                        <td>
+                            @if (row.Status == "Compliant")
+                            {
+                                <span style="color:#16a34a; font-weight:700;">@row.Status</span>
+                            }
+                            else if (row.Status == "Non-Compliant")
+                            {
+                                <span style="color:#dc2626; font-weight:700;">@row.Status</span>
+                            }
+                            else
+                            {
+                                <span style="color:#64748b; font-weight:600;">@row.Status</span>
+                            }
+                        </td>
+                        <td>
+                            <button type="button"
+                                    style="color:#dc2626; font-weight:600; background:none; border:0; padding:0; cursor:@(row.MeasuredValue.HasValue ? "pointer" : "not-allowed"); opacity:@(row.MeasuredValue.HasValue ? "1" : "0.4");"
+                                    @(row.MeasuredValue.HasValue ? null : "disabled")
+                                    onclick="submitRemoveResult(@Model.SelectedSampleId, @row.ParameterId, '@Model.ActiveGroup', '@row.ParameterName.Replace("'", "\\'")')">
+                                Remove
+                            </button>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
+            <a asp-controller="Samples" asp-action="Index" class="wl-btn-secondary" style="text-decoration:none;">Back to Samples</a>
+            <button type="submit" class="wl-btn-primary">Save &amp; Update Sequence</button>
+        </div>
+    </form>
+
+    <hr style="border:0; border-top:1px solid var(--wl-border); margin:24px 0 16px;" />
+
+    <h3 style="margin:0 0 10px; font-size:1rem; color:#0f172a;">Audit Trail (Recent Changes)</h3>
+    @if (Model.AuditEntries.Count == 0)
+    {
+        <div style="color:#64748b; font-size:0.9rem;">No audit entries recorded for this sample yet.</div>
+    }
+    else
+    {
+        <ul style="margin:0; padding-left:18px; color:#334155; font-size:0.92rem; line-height:1.7;">
+            @foreach (var entry in Model.AuditEntries)
+            {
+                <li>
+                    <strong>[@entry.Action]</strong> @entry.Details
+                    <span style="color:#64748b;">— @entry.PerformedBy (@entry.CreatedAtUtc.ToString("yyyy-MM-dd HH:mm"))</span>
+                </li>
+            }
+        </ul>
+    }
+</section>
+
+<form id="removeResultForm" asp-action="RemoveResult" method="post" style="display:none;">
+    @Html.AntiForgeryToken()
+    <input type="hidden" id="removeSampleId" name="sampleId" />
+    <input type="hidden" id="removeParameterId" name="parameterId" />
+    <input type="hidden" id="removeGroup" name="group" />
+</form>
+
+<script>
+    function submitRemoveResult(sampleId, parameterId, group, parameterName) {
+        if (!confirm("Remove " + parameterName + " result from this sample?")) {
+            return;
+        }
+        document.getElementById("removeSampleId").value = sampleId;
+        document.getElementById("removeParameterId").value = parameterId;
+        document.getElementById("removeGroup").value = group;
+        document.getElementById("removeResultForm").submit();
+    }
+</script>

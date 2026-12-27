@@ -1,0 +1,120 @@
+﻿@model WaterLab.Web.Models.SamplesIndexViewModel
+@using WaterLab.Web.Models
+@{
+    ViewData["Title"] = "Samples";
+    ViewData["ActiveNav"] = "Samples";
+    Layout = "~/Views/Shared/_FigmaLayout.cshtml";
+
+    var summaries = ViewBag.SampleSummaries as Dictionary<int, SampleSummaryVm>
+        ?? new Dictionary<int, SampleSummaryVm>();
+}
+
+<section class="wl-card" style="max-width: 1240px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:18px;">
+        <h2 style="margin:0; font-size:1.15rem; color:#0f172a;">All Water Samples</h2>
+
+        <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
+            <form method="get" asp-action="Index" style="display:flex; gap:8px; align-items:center; margin:0;">
+                <input type="text" name="query" value="@Model.Query" placeholder="Search Samples" class="wl-input" style="width:220px;" />
+                <button type="submit" class="wl-btn-primary">Search</button>
+            </form>
+            <a asp-action="Create" class="wl-btn-primary">+ New Sample</a>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.StatusMessage))
+    {
+        <div class="wl-alert-success" style="margin-bottom:14px;">@Model.StatusMessage</div>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+    {
+        <div class="wl-alert-error" style="margin-bottom:14px;">@Model.ErrorMessage</div>
+    }
+
+    <div class="wl-table-wrap">
+        <table class="wl-table">
+            <thead>
+                <tr>
+                    <th>Sample ID</th>
+                    <th>Code</th>
+                    <th>Location / Tank</th>
+                    <th>Progress</th>
+                    <th>Temperature</th>
+                    <th>pH</th>
+                    <th>TDS</th>
+                    <th>Conductivity</th>
+                    <th>ClO2</th>
+                    <th>Turbidity</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var s in Model.Samples)
+            {
+                summaries.TryGetValue(s.Id, out var sum);
+                var locationText = sum?.Location ?? "-";
+                var progressText = sum?.ProgressText ?? "0/0";
+                var tempText = sum?.Temperature ?? "—";
+                var phText = sum?.Ph ?? "—";
+                var tdsText = sum?.Tds ?? "—";
+                var condText = sum?.Conductivity ?? "—";
+                var clo2Text = sum?.Clo2 ?? "—";
+                var turbText = sum?.Turbidity ?? "—";
+                var statusText = s.Status.ToString();
+
+                <tr>
+                    <td>
+                        <a asp-controller="LabTests"
+                           asp-action="Index"
+                           asp-route-sampleId="@s.Id"
+                           style="font-weight:700; color:#16447a;">
+                            @s.Id
+                        </a>
+                    </td>
+                    <td>@s.SampleCode</td>
+                    <td>@locationText</td>
+                    <td><strong>@progressText</strong></td>
+                    <td>@tempText</td>
+                    <td>@phText</td>
+                    <td>@tdsText</td>
+                    <td>@condText</td>
+                    <td>@clo2Text</td>
+                    <td>@turbText</td>
+                    <td>
+                        @if (statusText == "Approved")
+                        {
+                            <span style="color:#16a34a; font-weight:700;">@statusText</span>
+                        }
+                        else if (statusText == "NonCompliant")
+                        {
+                            <span style="color:#dc2626; font-weight:700;">@statusText</span>
+                        }
+                        else
+                        {
+                            <span style="color:#d97706; font-weight:700;">@statusText</span>
+                        }
+                    </td>
+                    <td>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <form asp-action="AssignAnalyst" method="post" style="display:flex; gap:4px; margin:0;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="sampleId" value="@s.Id" />
+                                <input type="number" name="analystId" value="20" class="wl-input" style="width:58px; padding:4px 6px;" />
+                                <button type="submit" class="wl-btn-secondary" style="padding:4px 8px;">Assign</button>
+                            </form>
+
+                            <form asp-action="Approve" method="post" style="display:flex; gap:4px; margin:0;">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="sampleId" value="@s.Id" />
+                                <input type="number" name="managerId" value="30" class="wl-input" style="width:58px; padding:4px 6px;" />
+                                <button type="submit" class="wl-btn-secondary" style="padding:4px 8px;">Approve</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>
